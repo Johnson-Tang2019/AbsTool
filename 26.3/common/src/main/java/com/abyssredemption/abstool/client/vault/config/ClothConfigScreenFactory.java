@@ -46,6 +46,14 @@ public final class ClothConfigScreenFactory {
                 .setDefaultValue(false)
                 .setTooltip(Component.translatable("text.abstool.mobmerge.hint"))
                 .setSaveConsumer(value -> config.mergeOverlappingMobs = value).build());
+        optimization.addEntry(entries.startBooleanToggle(Component.translatable("text.abstool.happy_ghast_camera.enabled"), config.happyGhastCamera)
+                .setDefaultValue(false)
+                .setTooltip(Component.translatable("text.abstool.happy_ghast_camera.hint"))
+                .setSaveConsumer(value -> config.happyGhastCamera = value).build());
+        optimization.addEntry(entries.startIntSlider(Component.translatable("text.abstool.happy_ghast_camera.distance"), config.happyGhastCameraDistance,
+                        ModConfig.HAPPY_GHAST_CAMERA_MIN, ModConfig.HAPPY_GHAST_CAMERA_MAX)
+                .setDefaultValue(ModConfig.HAPPY_GHAST_CAMERA_DEFAULT)
+                .setSaveConsumer(value -> config.happyGhastCameraDistance = value).build());
         optimization.addEntry(entries.startBooleanToggle(Component.translatable("text.abstool.screenshot.enabled"), config.screenshotToClipboard)
                 .setDefaultValue(true).setSaveConsumer(value -> config.screenshotToClipboard = value).build());
 

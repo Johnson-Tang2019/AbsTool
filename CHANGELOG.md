@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-beta.14 — 2026-11-30 — Minecraft 26.3
+
+- Add an optional third-person camera pullback while riding a happy ghast on Fabric and NeoForge.
+- Set the target distance in Optimization, from 8 to 32 blocks with a default of 16. The camera keeps vanilla wall collision and uses its usual distance after dismounting.
+
 ## 0.5.0-beta.13 — 2026-11-30 — Minecraft 26.3
 
 - Add Boat Assist settings on Fabric and NeoForge. The two options are off by default, and sneaking pauses them.

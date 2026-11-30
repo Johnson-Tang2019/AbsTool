@@ -1,4 +1,7 @@
 {
+  "text.abstool.happy_ghast_camera.enabled": "Pull back camera on happy ghasts",
+  "text.abstool.happy_ghast_camera.hint": "While riding a happy ghast, use F5 for third person. Walls still bring the camera closer.",
+  "text.abstool.happy_ghast_camera.distance": "Happy ghast camera distance (blocks)",
   "text.abstool.boat.category": "Boat Assist",
   "text.abstool.boat.break": "Break nearby empty boats",
   "text.abstool.boat.break_hint": "Uses normal attacks on reachable boats and rafts without passengers, including chest variants. Sneak to pause.",

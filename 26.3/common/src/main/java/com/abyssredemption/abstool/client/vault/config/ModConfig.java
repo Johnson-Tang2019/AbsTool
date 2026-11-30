@@ -2,10 +2,16 @@
 package com.abyssredemption.abstool.client.vault.config;
 
 public class ModConfig {
+    public static final int HAPPY_GHAST_CAMERA_MIN = 8;
+    public static final int HAPPY_GHAST_CAMERA_MAX = 32;
+    public static final int HAPPY_GHAST_CAMERA_DEFAULT = 16;
+
     public boolean autoCheckUpdates = true;
     public boolean receiveBetaUpdates = true;
     public boolean screenshotToClipboard = true;
     public boolean mergeOverlappingMobs = false;
+    public boolean happyGhastCamera = false;
+    public int happyGhastCameraDistance = HAPPY_GHAST_CAMERA_DEFAULT;
     public boolean autoBreakBoats = false;
     public boolean autoRefillBoatDispensers = false;
     public ServerWaypoints serverWaypoints = new ServerWaypoints();
@@ -36,6 +42,7 @@ public class ModConfig {
     public com.abyssredemption.abstool.client.elytra.ElytraConfig elytraAssist = new com.abyssredemption.abstool.client.elytra.ElytraConfig();
 
     public void validate() {
+        happyGhastCameraDistance = Math.clamp(happyGhastCameraDistance, HAPPY_GHAST_CAMERA_MIN, HAPPY_GHAST_CAMERA_MAX);
         if (serverWaypoints == null) serverWaypoints = new ServerWaypoints();
         if (serverWaypoints.hiddenColors == null) serverWaypoints.hiddenColors = new java.util.HashMap<>();
         serverWaypoints.hiddenColors.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || e.getValue() == 0);
