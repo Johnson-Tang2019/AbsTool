@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0-beta.13 — 2026-11-30 — Minecraft 26.3
+
+- Add Boat Assist settings on Fabric and NeoForge. The two options are off by default, and sneaking pauses them.
+- Use normal attacks to break reachable boats and rafts without passengers, including chest variants.
+- Move one boat or raft from the player's inventory into a reachable dispenser after its synchronized menu confirms that all nine slots are empty.
+
 ## 0.5.0-beta.12 — 2026-11-30 — Minecraft 26.3
 
 - Fix missing Litematica schematic block textures under Iris on Fabric by binding the terrain uniform used by Minecraft 26.3.

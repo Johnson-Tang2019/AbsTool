@@ -20,6 +20,7 @@ public final class AbsToolClient {
     }
 
     public static void tickShortcut(Minecraft client) {
+        com.abyssredemption.abstool.client.boat.BoatAssist.tick(client);
         com.abyssredemption.abstool.client.update.ModUpdates.tick(client);
         com.abyssredemption.abstool.client.furnace.FurnaceTracker.INSTANCE.tick(client);
         com.abyssredemption.abstool.client.elytra.ElytraLaunch.guard(client);

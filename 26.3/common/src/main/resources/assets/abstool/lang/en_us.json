@@ -1,4 +1,9 @@
 {
+  "text.abstool.boat.category": "Boat Assist",
+  "text.abstool.boat.break": "Break nearby empty boats",
+  "text.abstool.boat.break_hint": "Uses normal attacks on reachable boats and rafts without passengers, including chest variants. Sneak to pause.",
+  "text.abstool.boat.refill": "Refill empty dispensers with boats",
+  "text.abstool.boat.refill_hint": "Briefly opens reachable dispensers and moves one boat or raft from your inventory into a dispenser when all nine slots are empty. Sneak to pause.",
   "text.abstool.waypoint.export.button": "Export waypoints",
   "text.abstool.waypoint.export.hint": "Export all synchronized server waypoints to Excel, including collapsed and hidden waypoints.",
   "text.abstool.waypoint.export.sheet": "Shared waypoints",

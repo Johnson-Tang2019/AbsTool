@@ -26,6 +26,15 @@ public final class ClothConfigScreenFactory {
         all.addEntry(new com.abyssredemption.abstool.client.update.UpdateEntry());
         ConfigCategory tracking = builder.getOrCreateCategory(Component.translatable("text.abstool.category.tracking"));
         ConfigCategory optimization = builder.getOrCreateCategory(Component.translatable("text.abstool.category.optimization"));
+        ConfigCategory boat = builder.getOrCreateCategory(Component.translatable("text.abstool.boat.category"));
+        boat.addEntry(entries.startBooleanToggle(Component.translatable("text.abstool.boat.break"), config.autoBreakBoats)
+                .setDefaultValue(false)
+                .setTooltip(Component.translatable("text.abstool.boat.break_hint"))
+                .setSaveConsumer(value -> config.autoBreakBoats = value).build());
+        boat.addEntry(entries.startBooleanToggle(Component.translatable("text.abstool.boat.refill"), config.autoRefillBoatDispensers)
+                .setDefaultValue(false)
+                .setTooltip(Component.translatable("text.abstool.boat.refill_hint"))
+                .setSaveConsumer(value -> config.autoRefillBoatDispensers = value).build());
         ConfigCategory serverStats = builder.getOrCreateCategory(Component.translatable("text.abstool.serverstats.category"));
         ConfigCategory waypoints = builder.getOrCreateCategory(Component.translatable("text.abstool.waypoint.category"));
         waypoints.addEntry(entries.startBooleanToggle(Component.translatable("text.abstool.waypoint.enabled"), config.serverWaypoints.enabled)

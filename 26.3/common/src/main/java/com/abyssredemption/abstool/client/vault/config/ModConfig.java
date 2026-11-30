@@ -6,6 +6,8 @@ public class ModConfig {
     public boolean receiveBetaUpdates = true;
     public boolean screenshotToClipboard = true;
     public boolean mergeOverlappingMobs = false;
+    public boolean autoBreakBoats = false;
+    public boolean autoRefillBoatDispensers = false;
     public ServerWaypoints serverWaypoints = new ServerWaypoints();
     public static class ServerWaypoints {
         public boolean enabled = true;

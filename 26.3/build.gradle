@@ -90,6 +90,8 @@ def verifyXaeroParity = tasks.register('verifyXaeroParity') {
                             || entry.name.startsWith('com/abyssredemption/abstool/client/serverstats/export/')
                             || entry.name.startsWith('com/abyssredemption/abstool/client/export/')
                             || entry.name.startsWith('com/abyssredemption/abstool/mixin/MobMerge')
+                            || entry.name.startsWith('com/abyssredemption/abstool/client/boat/')
+                            || entry.name.startsWith('com/abyssredemption/abstool/mixin/BoatAssist')
                             || entry.name.startsWith('com/abyssredemption/abstool/client/screenshot/')
                             || entry.name == 'com/abyssredemption/abstool/mixin/ScreenshotClipboardMixin.class'
                             || entry.name == 'com/abyssredemption/abstool/mixin/SettingsBackgroundMixin.class') && entry.name.endsWith('.class')) {
@@ -108,6 +110,7 @@ def verifyXaeroParity = tasks.register('verifyXaeroParity') {
                 if (!mainMixins.client.contains('ScreenshotClipboardMixin')) throw new GradleException("Missing screenshot clipboard hook in ${loader}")
                 if (!mainMixins.client.contains('SettingsBackgroundMixin')) throw new GradleException("Missing settings background hook in ${loader}")
                 if (!mainMixins.client.containsAll(['MobMergeFrameMixin','MobMergeDispatcherMixin','MobMergeRenderStateMixin','MobMergeNameMixin'])) throw new GradleException("Missing mob merge hooks in ${loader}")
+                if (!mainMixins.client.containsAll(['BoatAssistMenuMixin','BoatAssistUseMixin'])) throw new GradleException("Missing boat assist hooks in ${loader}")
                 ['assets/minecraft/font/default.json', 'assets/abstool/textures/font/server.png'].each { name ->
                     def resource = zip.getEntry(name)
                     if (resource == null) throw new GradleException("Missing server icon resource in ${loader}: ${name}")
