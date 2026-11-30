@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0-beta.12 — 2026-11-30 — Minecraft 26.3
+
+- Fix missing Litematica schematic block textures under Iris on Fabric by binding the terrain uniform used by Minecraft 26.3.
+- Verify all five installable combinations of Litematica 0.29.0–0.29.1 and Iris 1.11.5–1.11.7 with Sodium 0.9.2 and Complementary Reimagined. The latest combination also passes with Photon and Bliss. See the [26.3 compatibility matrix](26.3/docs/SCHEMATIC_SHADERS.md).
+- Publish the Minecraft 26.3 beta for both Fabric and NeoForge. The schematic shader integration requires Fabric and Iris.
+
 ## 0.5.0-beta.11 — 2026-11-18 — Minecraft 26.3
 
 - Export the server overview, daily and weekly trends, and all available leaderboard pages into one Excel workbook.

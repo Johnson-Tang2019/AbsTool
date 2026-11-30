@@ -31,7 +31,8 @@ public final class SchematicPass {
                     () -> "abstool:schematic/" + group.name(), target.getColorTextureView(), Optional.empty(),
                     target.getDepthTextureView(), OptionalDouble.empty())) {
                 RenderSystem.bindDefaultUniforms(pass);
-                pass.setUniform("ChunkFix", batch.chunkFixUBO());
+                // 26.3 renamed the terrain uniform while Litematica retained the accessor name.
+                pass.setUniform("LegacyTerrainFix", batch.chunkFixUBO());
                 pass.setUniform("Sampler0", batch.atlasTexture(), sampler);
                 pass.setUniform("Sampler2", client.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
                 for (var layer : group.layers()) {

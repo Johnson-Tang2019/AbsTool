@@ -164,6 +164,32 @@ if (providers.gradleProperty('worldTests').isPresent()) {
         enableGameTests = false
         enableClientGameTests = true
     }
+    if (providers.gradleProperty('schematicVideoTest').isPresent()) {
+        def references = rootProject.file('build/schematic26-audit')
+        def versions = [litematica: '0.29.1', malilib: '0.30.2', iris: '1.11.7', sodium: '0.9.2']
+        def jars = versions.collect { mod, fallback ->
+            new File(references, "${mod}-${providers.gradleProperty(mod).getOrElse(fallback)}.jar")
+        }
+        dependencies { runtimeOnly files(jars) }
+        sourceSets.gametest.java.setSrcDirs(['src/schematicVideoTest/java'])
+        sourceSets.gametest.resources.setSrcDirs(['src/schematicVideoTest/resources'])
+        tasks.named('runClientGameTest', JavaExec) {
+            args '--width', '1280', '--height', '720'
+            systemProperty 'abstool.schematicVideo', providers.gradleProperty('video').isPresent().toString()
+            doFirst {
+                def runDir = layout.buildDirectory.dir('run/clientGameTest').get().asFile
+                def pack = new File(references, providers.gradleProperty('pack').getOrElse('ComplementaryReimagined.zip'))
+                runDir.mkdirs()
+                new File(runDir, 'eula.txt').text = 'eula=true\n'
+                new File(runDir, 'options.txt').text = 'lang:zh_cn\nguiScale:2\nrenderDistance:8\nmaxFps:60\nenableVsync:false\n'
+                new File(runDir, 'config').mkdirs()
+                new File(runDir, 'shaderpacks').mkdirs()
+                new File(runDir, 'config/iris.properties').text = "enableShaders=true\nshaderPack=${pack.name}\n"
+                java.nio.file.Files.copy(pack.toPath(), new File(runDir, 'shaderpacks/' + pack.name).toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
     if (providers.gradleProperty('statsTests').isPresent()) {
         tasks.named('processGametestResources') {
             doLast {

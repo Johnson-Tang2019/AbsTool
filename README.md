@@ -40,6 +40,8 @@ ModMenu and the NeoForge settings button use the same screen. Existing settings,
 unknown JSON fields, and vault records are retained.
 
 The experimental **Fabric** Litematica/Iris adapter is under Optimization.
+For Minecraft 26.3, see the [26.3 shader compatibility matrix](26.3/docs/SCHEMATIC_SHADERS.md).
+
 AUTO supports Minecraft 26.2 on OpenGL with these audited release combinations:
 
 | Litematica | Supported MaLiLib |
