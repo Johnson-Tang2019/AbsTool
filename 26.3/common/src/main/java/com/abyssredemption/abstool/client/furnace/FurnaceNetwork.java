@@ -1,5 +1,6 @@
 package com.abyssredemption.abstool.client.furnace;
 
+import com.abyssredemption.abstool.client.boat.BoatAssist;
 import io.netty.buffer.Unpooled;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
@@ -35,13 +36,14 @@ public final class FurnaceNetwork {
         if (!payload.type().id().equals(JADE)) return false;
         try {
             Object value = payload.getClass().getMethod("tag").invoke(payload);
-            if (!(value instanceof CompoundTag tag) || !tag.contains("abstool_request")) return false;
+            if (!(value instanceof CompoundTag tag)
+                    || !(tag.contains(JadeBridge.TRACKER_REQUEST) || tag.contains(JadeBridge.BOAT_REQUEST))) return false;
             Minecraft client = Minecraft.getInstance();
             var connection = client.getConnection();
             var level = client.level;
             client.execute(() -> {
                 if (connection != null && connection == client.getConnection() && level == client.level) {
-                    FurnaceTracker.INSTANCE.receiveJade(tag);
+                    receiveJade(tag);
                 }
             });
             return true;
@@ -139,7 +141,7 @@ public final class FurnaceNetwork {
         try {
             if (id.equals(JADE)) {
                 CompoundTag tag = buf.readNbt();
-                if (tag != null) FurnaceTracker.INSTANCE.receiveJade(tag);
+                if (tag != null) receiveJade(tag);
                 return;
             }
             int type = buf.readVarInt();
@@ -155,6 +157,11 @@ public final class FurnaceNetwork {
         } catch (Exception ignored) {
             // A malformed or unsupported response expires as unknown, never blocked.
         } finally { buf.release(); }
+    }
+
+    private static void receiveJade(CompoundTag tag) {
+        if (tag.contains(JadeBridge.BOAT_REQUEST)) BoatAssist.receiveJade(tag);
+        else if (tag.contains(JadeBridge.TRACKER_REQUEST)) FurnaceTracker.INSTANCE.receiveJade(tag);
     }
 
     /** Servux DataTag uses a big-endian length followed by named NBT, usually gzip. */

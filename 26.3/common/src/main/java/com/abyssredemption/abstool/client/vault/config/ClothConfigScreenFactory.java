@@ -35,6 +35,10 @@ public final class ClothConfigScreenFactory {
                 .setDefaultValue(false)
                 .setTooltip(Component.translatable("text.abstool.boat.refill_hint"))
                 .setSaveConsumer(value -> config.autoRefillBoatDispensers = value).build());
+        boat.addEntry(entries.startBooleanToggle(Component.translatable("text.abstool.boat.track"), config.trackEmptyDispensers)
+                .setDefaultValue(false)
+                .setTooltip(Component.translatable("text.abstool.boat.track_hint"))
+                .setSaveConsumer(value -> config.trackEmptyDispensers = value).build());
         ConfigCategory serverStats = builder.getOrCreateCategory(Component.translatable("text.abstool.serverstats.category"));
         ConfigCategory waypoints = builder.getOrCreateCategory(Component.translatable("text.abstool.waypoint.category"));
         waypoints.addEntry(entries.startBooleanToggle(Component.translatable("text.abstool.waypoint.enabled"), config.serverWaypoints.enabled)

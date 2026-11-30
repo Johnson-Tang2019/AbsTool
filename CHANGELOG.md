@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-beta.15 — 2026-11-30 — Minecraft 26.3
+
+- Refill reachable empty dispensers with one boat or raft in the background, without displaying a dispenser screen. Use Jade inventory previews when available and check the synchronized slots before transferring an item.
+- Add an independent empty-dispenser tracker under Boat Assist on Fabric and NeoForge. It uses Jade on both sides and shares the furnace tracker’s outlines, tracers, and label settings.
+
 ## 0.5.0-beta.14 — 2026-11-30 — Minecraft 26.3
 
 - Add an optional third-person camera pullback while riding a happy ghast on Fabric and NeoForge.

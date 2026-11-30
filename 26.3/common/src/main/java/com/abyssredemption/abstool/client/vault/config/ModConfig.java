@@ -14,6 +14,7 @@ public class ModConfig {
     public int happyGhastCameraDistance = HAPPY_GHAST_CAMERA_DEFAULT;
     public boolean autoBreakBoats = false;
     public boolean autoRefillBoatDispensers = false;
+    public boolean trackEmptyDispensers = false;
     public ServerWaypoints serverWaypoints = new ServerWaypoints();
     public static class ServerWaypoints {
         public boolean enabled = true;

@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BoatAssistUseMixin {
     @Inject(method = "startUseItem", at = @At("HEAD"))
     private void abstool$manualUse(CallbackInfo ci) {
-        BoatAssist.manualUse();
+        BoatAssist.manualUse((Minecraft) (Object) this);
     }
 }

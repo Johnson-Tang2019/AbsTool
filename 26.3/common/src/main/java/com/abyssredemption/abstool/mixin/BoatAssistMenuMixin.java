@@ -11,6 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public abstract class BoatAssistMenuMixin {
+    @Inject(method = "handleOpenScreen", at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/client/gui/screens/MenuScreens;create(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)V"), cancellable = true)
+    private void abstool$backgroundMenu(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
+        if (BoatAssist.openInBackground(packet.getType(), packet.getContainerId())) ci.cancel();
+    }
+
     @Inject(method = "handleOpenScreen", at = @At("RETURN"))
     private void abstool$opened(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
         BoatAssist.opened();
