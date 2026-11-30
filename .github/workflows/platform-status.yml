@@ -61,6 +61,6 @@ jobs:
                       value=value.get('files',value.get('data',[]))
                   if isinstance(value,list):
                       for item in value:
-                      if 'beta.15' in str(item):
+                          if 'beta.15' in str(item):
                               print(json.dumps({k:item.get(k) for k in ['id','displayName','fileName','fileStatus','releaseType','gameVersions','dateCreated']},ensure_ascii=False))
           PY
