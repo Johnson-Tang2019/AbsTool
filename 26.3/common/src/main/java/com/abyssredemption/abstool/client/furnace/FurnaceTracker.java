@@ -67,6 +67,7 @@ public final class FurnaceTracker {
         final long discoveredAt = System.nanoTime() / 1_000_000;
         long lastRequest, validAt, pendingAt, token;
         boolean marked, jade, timedOut;
+        JadeDispenser.Contents dispenserContents = JadeDispenser.Contents.UNKNOWN;
         ItemStack input = ItemStack.EMPTY;
         Entry(BlockPos pos, Block block) { this.pos = pos; this.block = block; }
         boolean dispenser() { return block == Blocks.DISPENSER; }
@@ -248,13 +249,36 @@ public final class FurnaceTracker {
 
     public void observeDispenser(BlockPos pos, JadeDispenser.Contents contents) {
         var client = Minecraft.getInstance();
+        if (!ConfigManager.get().trackEmptyDispensers || client.level != level || level == null
+                || client.player == null || !inRange(client, pos) || !level.hasChunkAt(pos)
+                || !level.getBlockState(pos).is(Blocks.DISPENSER)) return;
         Entry entry = targets.get(pos);
-        if (!ConfigManager.get().trackEmptyDispensers || entry == null || !entry.dispenser()
-                || client.level != level || client.player == null || !active(client, entry)) return;
+        if (entry == null || !entry.dispenser()) {
+            if (entry == null && targets.size() >= MAX_TARGETS) return;
+            entry = new Entry(pos.immutable(), Blocks.DISPENSER);
+            targets.put(entry.pos, entry);
+        }
         entry.pendingAt = 0;
         entry.timedOut = false;
+        entry.dispenserContents = contents;
         entry.marked = contents == JadeDispenser.Contents.EMPTY;
         entry.validAt = entry.lastRequest = System.nanoTime() / 1_000_000;
+    }
+
+    public JadeDispenser.Contents dispenserContents(Minecraft client, BlockPos pos) {
+        Entry entry = targets.get(pos);
+        if (!ConfigManager.get().trackEmptyDispensers || client.level != level || client.player == null
+                || entry == null || !entry.dispenser() || entry.timedOut || !active(client, entry)
+                || System.nanoTime() / 1_000_000 - entry.validAt > config().staleSeconds * 1000L) {
+            return JadeDispenser.Contents.UNKNOWN;
+        }
+        return entry.dispenserContents;
+    }
+
+    public boolean checkingDispenser(Minecraft client, BlockPos pos) {
+        Entry entry = targets.get(pos);
+        return ConfigManager.get().trackEmptyDispensers && client.level == level && entry != null
+                && entry.dispenser() && entry.pendingAt != 0;
     }
 
     private String expectedId(Entry e) { return BuiltInRegistries.BLOCK.getKey(level.getBlockState(e.pos).getBlock()).toString(); }

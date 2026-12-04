@@ -45,6 +45,7 @@ public final class BoatAssist {
     private static long token;
     private static DispenserQuery query;
     private static Probe pending;
+    private static Probe manualMenu;
 
     private record DispenserQuery(BlockPos position, long token, long expiresAt) {}
 
@@ -55,6 +56,7 @@ public final class BoatAssist {
         DispenserMenu menu;
         boolean synchronizedContents;
         boolean cancelled;
+        JadeDispenser.Contents observed = JadeDispenser.Contents.UNKNOWN;
 
         Probe(BlockPos position, boolean automatic) {
             this.position = position;
@@ -72,9 +74,11 @@ public final class BoatAssist {
             checked.clear();
             query = null;
             pending = null;
+            manualMenu = null;
             ticks = nextScan = nextAttack = 0;
         }
         ticks++;
+        if (manualMenu != null && (player == null || player.containerMenu != manualMenu.menu)) manualMenu = null;
         var config = ConfigManager.get();
         if (query != null && (!config.autoRefillBoatDispensers || !canStartAutomatic(client))) {
             query = null;
@@ -89,10 +93,12 @@ public final class BoatAssist {
         if (config.autoRefillBoatDispensers && ticks >= nextScan) {
             nextScan = ticks + USE_INTERVAL;
             if (query != null) {
-                if (ticks >= query.expiresAt()) {
+                var contents = FurnaceTracker.INSTANCE.dispenserContents(client, query.position());
+                if (contents != JadeDispenser.Contents.UNKNOWN || ticks >= query.expiresAt()) {
                     BlockPos target = query.position();
                     query = null;
-                    if (openDispenser(client, target)) return;
+                    if ((contents == JadeDispenser.Contents.EMPTY || contents == JadeDispenser.Contents.UNKNOWN)
+                            && openDispenser(client, target)) return;
                 }
             } else if (hasBoat() && scanDispenser(client)) return;
         }
@@ -146,14 +152,20 @@ public final class BoatAssist {
         double range = Math.min(MAX_SCAN_RADIUS, player.blockInteractionRange());
         int radius = (int) Math.ceil(range);
         BlockHitResult nearest = null;
+        JadeDispenser.Contents nearestContents = JadeDispenser.Contents.UNKNOWN;
         double nearestDistance = Double.POSITIVE_INFINITY;
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius))) {
             if (checked.containsKey(pos) || !isDispenser(pos) || !player.isWithinBlockInteractionRange(pos, 0)) continue;
+            var contents = FurnaceTracker.INSTANCE.dispenserContents(client, pos);
+            if (contents == JadeDispenser.Contents.OCCUPIED || contents == JadeDispenser.Contents.UNAVAILABLE) continue;
             BlockHitResult hit = visibleFace(pos, eye);
             if (hit == null) continue;
             double distance = eye.distanceToSqr(hit.getLocation());
-            if (distance <= range * range && distance < nearestDistance) {
+            // Prefer a known empty dispenser over one that still needs checking.
+            if (distance <= range * range && (nearest == null || (contents == nearestContents && distance < nearestDistance)
+                    || (contents == JadeDispenser.Contents.EMPTY && nearestContents == JadeDispenser.Contents.UNKNOWN))) {
                 nearest = hit;
+                nearestContents = contents;
                 nearestDistance = distance;
             }
         }
@@ -161,8 +173,10 @@ public final class BoatAssist {
 
         BlockPos position = nearest.getBlockPos().immutable();
         checked.put(position, ticks + CHECK_COOLDOWN);
+        if (nearestContents == JadeDispenser.Contents.EMPTY) return openDispenser(client, position);
         long requestToken = ++token;
         query = new DispenserQuery(position, requestToken, ticks + JADE_TIMEOUT);
+        if (FurnaceTracker.INSTANCE.checkingDispenser(client, position)) return true;
         if (!JadeBridge.requestDispenser(nearest, JadeBridge.BOAT_REQUEST, requestToken)) {
             query = null;
             openDispenser(client, position);
@@ -212,8 +226,9 @@ public final class BoatAssist {
             return;
         }
         pending = null;
-        if (client.player != player || client.level != level || !ConfigManager.get().autoRefillBoatDispensers
-                || !canInteract(client) || client.gameMode.isDestroying() || !hasBoat()
+        var config = ConfigManager.get();
+        if (client.player != player || client.level != level || (!config.trackEmptyDispensers && !config.autoRefillBoatDispensers)
+                || !canInteract(client) || client.gameMode.isDestroying()
                 || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
                 || !isDispenser(hit.getBlockPos()) || !player.isWithinBlockInteractionRange(hit.getBlockPos(), 0)) return;
         pending = new Probe(hit.getBlockPos().immutable(), false);
@@ -236,27 +251,42 @@ public final class BoatAssist {
     }
 
     public static void opened() {
+        manualMenu = null;
         if (pending == null) return;
         var client = Minecraft.getInstance();
         if (pending.menu == null && client.player == player
                 && client.gui.screen() instanceof DispenserScreen screen && screen.getMenu() == player.containerMenu) {
             pending.menu = screen.getMenu();
+            if (!pending.automatic) manualMenu = pending;
         } else {
             pending = null;
         }
     }
 
     public static void receivedContents(int id) {
+        if (manualMenu != null && manualMenu.menu.containerId == id) manualMenu.synchronizedContents = true;
+        manualContentsChanged(id);
         if (pending != null && pending.menu != null && pending.menu.containerId == id) {
             pending.synchronizedContents = true;
             finishProbe(Minecraft.getInstance(), ConfigManager.get().autoRefillBoatDispensers);
         }
     }
 
+    public static void manualContentsChanged(int id) {
+        var client = Minecraft.getInstance();
+        if (manualMenu == null || !manualMenu.synchronizedContents || manualMenu.menu.containerId != id
+                || client.player != player || client.level != level || player.containerMenu != manualMenu.menu) return;
+        var contents = readMenu(manualMenu.menu);
+        if (manualMenu.observed != contents) {
+            manualMenu.observed = contents;
+            FurnaceTracker.INSTANCE.observeDispenser(manualMenu.position, contents);
+        }
+    }
+
     private static void finishProbe(Minecraft client, boolean enabled) {
         var probe = pending;
         var menu = probe.menu;
-        boolean usable = enabled && !probe.cancelled && client.level == level && client.player == player
+        boolean usable = !probe.cancelled && client.level == level && client.player == player
                 && canInteract(client) && isDispenser(probe.position)
                 && player.isWithinBlockInteractionRange(probe.position, 0);
         if (menu == null) {
@@ -274,7 +304,12 @@ public final class BoatAssist {
         pending = null;
         if (usable && probe.synchronizedContents && ticks < probe.expiresAt
                 && visibleFace(probe.position, player.getEyePosition()) != null) {
-            insertOne(client, menu, probe.position);
+            var contents = readMenu(menu);
+            if (enabled && contents == JadeDispenser.Contents.EMPTY) {
+                insertOne(client, menu);
+                contents = readMenu(menu);
+            }
+            FurnaceTracker.INSTANCE.observeDispenser(probe.position, contents);
         }
         if (probe.automatic) {
             client.getConnection().send(new ServerboundContainerClosePacket(menu.containerId));
@@ -282,18 +317,18 @@ public final class BoatAssist {
         }
     }
 
-    private static void insertOne(Minecraft client, DispenserMenu menu, BlockPos position) {
+    private static JadeDispenser.Contents readMenu(DispenserMenu menu) {
         for (int i = 0; i < DISPENSER_SLOTS; i++) {
-            if (menu.getSlot(i).hasItem()) {
-                FurnaceTracker.INSTANCE.observeDispenser(position, JadeDispenser.Contents.OCCUPIED);
-                return;
-            }
+            if (menu.getSlot(i).hasItem()) return JadeDispenser.Contents.OCCUPIED;
         }
+        return JadeDispenser.Contents.EMPTY;
+    }
+
+    private static void insertOne(Minecraft client, DispenserMenu menu) {
         for (int i = DISPENSER_SLOTS; i < menu.slots.size(); i++) {
             var slot = menu.getSlot(i);
             if (slot.container == player.getInventory() && slot.mayPickup(player) && singleBoat(slot.getItem())) {
                 client.gameMode.handleContainerInput(menu.containerId, i, 0, ContainerInput.QUICK_MOVE, player);
-                FurnaceTracker.INSTANCE.observeDispenser(position, JadeDispenser.Contents.OCCUPIED);
                 return;
             }
         }

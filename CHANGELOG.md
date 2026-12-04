@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-beta.16 — 2026-12-04 — Minecraft 26.3
+
+- Add `/abreplace <from> <to> <old_block> <new_block>` on Fabric and NeoForge. Replace matching blocks in loaded chunks using the server's vanilla `/fill` permission. Preserve every source block-state property and reject incompatible target blocks before sending any edits.
+- Apply strict fills to retain stair shapes, slab positions, waterlogging, and other state values. `/abreplace cancel` stops unsent edits. Source blocks that can store block entity data are protected.
+- Anchor dispenser, furnace, and vault tracers to the center of the view using the world projection for the current frame.
+- Reuse tracked dispenser contents for boat refills and refresh the marker when automatic or manual inventory changes are observed.
+
 ## 0.5.0-beta.15 — 2026-11-30 — Minecraft 26.3
 
 - Refill reachable empty dispensers with one boat or raft in the background, without displaying a dispenser screen. Use Jade inventory previews when available and check the synchronized slots before transferring an item.

@@ -2,6 +2,7 @@ package com.abyssredemption.abstool.neoforge;
 
 import com.abyssredemption.abstool.AbsTool;
 import com.abyssredemption.abstool.client.AbsToolClient;
+import com.abyssredemption.abstool.client.replace.BlockReplaceCommand;
 import com.abyssredemption.abstool.client.update.ModUpdates;
 import com.abyssredemption.abstool.client.vault.client.VaultFrame;
 import com.abyssredemption.abstool.client.vault.client.VaultRenderer;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import com.abyssredemption.abstool.client.serverstats.ServerStatsClient;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 @Mod(value = AbsTool.MOD_ID, dist = Dist.CLIENT)
 public final class AbsToolNeoForgeClient {
@@ -51,6 +53,8 @@ public final class AbsToolNeoForgeClient {
         NeoForge.EVENT_BUS.addListener(this::extract);
         NeoForge.EVENT_BUS.addListener(this::submit);
         NeoForge.EVENT_BUS.addListener(this::useBlock);
+        NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
+                event.getDispatcher().register(BlockReplaceCommand.command()));
         container.getEventBus().addListener(ServerStatsNetworking::register);
         container.getEventBus().addListener(this::registerKeys);
     }
@@ -73,10 +77,9 @@ public final class AbsToolNeoForgeClient {
     private void submit(SubmitCustomGeometryEvent event) {
         com.abyssredemption.abstool.client.furnace.FurnaceFrame.submit(event.getLevelRenderState().getRenderData(FURNACES),
                 event.getLevelRenderState().cameraRenderState,
-                Minecraft.getInstance().gameRenderer.gameRenderState().optionsRenderState, event.getSubmitNodeCollector());
+                event.getSubmitNodeCollector());
         VaultRenderer.submit(event.getLevelRenderState().getRenderData(VAULTS),
                 event.getLevelRenderState().cameraRenderState,
-                Minecraft.getInstance().gameRenderer.gameRenderState().optionsRenderState,
                 event.getSubmitNodeCollector());
     }
 

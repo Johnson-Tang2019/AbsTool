@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.abyssredemption.abstool.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["ClientboundPayloadMixin", "ServerboundPayloadMixin", "ElytraLaunchMixin", "ElytraWorldLifecycleMixin", "ScreenshotClipboardMixin", "SettingsBackgroundMixin", "MobMergeFrameMixin", "MobMergeRenderStateMixin", "MobMergeDispatcherMixin", "MobMergeNameMixin", "BoatAssistMenuMixin", "BoatAssistUseMixin", "HappyGhastCameraMixin"],
+  "client": ["ClientboundPayloadMixin", "ServerboundPayloadMixin", "ElytraLaunchMixin", "ElytraWorldLifecycleMixin", "ScreenshotClipboardMixin", "SettingsBackgroundMixin", "MobMergeFrameMixin", "MobMergeRenderStateMixin", "MobMergeDispatcherMixin", "MobMergeNameMixin", "BoatAssistMenuMixin", "BoatAssistUseMixin", "BoatAssistContainerInputMixin", "HappyGhastCameraMixin", "TracerProjectionMixin"],
   "injectors": { "defaultRequire": 1 }
 }

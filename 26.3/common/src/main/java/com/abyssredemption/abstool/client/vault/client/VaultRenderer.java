@@ -3,30 +3,35 @@ package com.abyssredemption.abstool.client.vault.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 public class VaultRenderer {
-    public static void submit(VaultFrame frame, CameraRenderState cameraState,
-                              OptionsRenderState options, SubmitNodeCollector collector) {
+    private static final float LINE_VIEW_SHRINK = 255.0F / 256.0F;
+    private static CameraRenderState renderedCamera;
+    private static Matrix4fc worldProjection;
+
+    public static void captureWorldProjection(CameraRenderState camera, Matrix4fc projection) {
+        renderedCamera = camera;
+        worldProjection = projection;
+    }
+
+    public static void submit(VaultFrame frame, CameraRenderState cameraState, SubmitNodeCollector collector) {
         if (frame == null || frame.targets().isEmpty()) return;
         Vec3 camera = cameraState.pos;
-        Vector3f origin = getCrosshairOrigin(cameraState, options.bobView, options.damageTiltStrength);
         collector.order(100).submitCustomGeometry(new PoseStack(), VaultRenderTypes.SEE_THROUGH_LINES, (pose, buffer) -> {
             for (VaultFrame.Target target : frame.targets()) {
                 drawBox(buffer, pose, target.x() - camera.x,
                         target.y() - camera.y, target.z() - camera.z, target.color());
             }
         });
-        if (frame.tracers()) {
+        Vector3f origin = frame.tracers() ? getCrosshairOrigin(cameraState) : null;
+        if (origin != null) {
             collector.order(101).submitCustomGeometry(new PoseStack(), RenderTypes.lines(), (pose, buffer) -> {
                 for (VaultFrame.Target target : frame.targets()) {
                     drawLine(buffer, pose, origin.x, origin.y, origin.z,
@@ -48,69 +53,14 @@ public class VaultRenderer {
     }
 
     /** Return a camera-relative point on the crosshair ray, in front of the near plane. */
-    public static Vector3f getCrosshairOrigin(
-            net.minecraft.client.renderer.state.level.CameraRenderState cameraState,
-            boolean bobView,
-            double damageTiltStrength
-    ) {
-        if (cameraState.projectionMatrix == null || cameraState.viewRotationMatrix == null) {
-            return new Vector3f(0.0F, -0.15F, 0.0F);
-        }
-
-        PoseStack bobStack = new PoseStack();
-        applyHurtBob(cameraState, bobStack, damageTiltStrength);
-        if (bobView) applyViewBob(cameraState, bobStack);
-
-        // GameRenderer multiplies view bob into the projection matrix before rendering the
-        // level. Meteor unprojects the screen center with that same matrix.
-        Matrix4f projection = new Matrix4f(cameraState.projectionMatrix).mul(bobStack.last().pose());
-        // Minecraft 26.3 uses reverse-Z: depth zero is the far plane. Mid-depth
-        // keeps the tracer origin just in front of the camera instead of kilometers away.
-        Vector4f center = new Vector4f(0.0F, 0.0F, 0.5F, 1.0F)
-                .mul(projection.invert())
-                .mul(new Matrix4f(cameraState.viewRotationMatrix).invert());
-        center.div(center.w);
-        return new Vector3f(center.x, center.y, center.z);
-    }
-
-    private static void applyHurtBob(
-            net.minecraft.client.renderer.state.level.CameraRenderState cameraState,
-            PoseStack matrices,
-            double damageTiltStrength
-    ) {
-        var entity = cameraState.entityRenderState;
-        if (!entity.isLiving) return;
-
-        float hurt = entity.hurtTime;
-        if (entity.isDeadOrDying) {
-            float duration = Math.min(entity.deathTime, 20.0F);
-            matrices.rotateDegrees(Axis.ZP, 40.0F - 8000.0F / (duration + 200.0F));
-        }
-        if (hurt <= 0.0F || entity.hurtDuration <= 0) return;
-
-        hurt /= entity.hurtDuration;
-        hurt = Mth.sin(hurt * hurt * hurt * hurt * (float) Math.PI);
-        matrices.rotateDegrees(Axis.YP, -entity.hurtDir);
-        matrices.rotateDegrees(Axis.ZP, (float) (-hurt * 14.0 * damageTiltStrength));
-        matrices.rotateDegrees(Axis.YP, entity.hurtDir);
-    }
-
-    private static void applyViewBob(
-            net.minecraft.client.renderer.state.level.CameraRenderState cameraState,
-            PoseStack matrices
-    ) {
-        var entity = cameraState.entityRenderState;
-        if (!entity.isPlayer) return;
-
-        float walk = entity.backwardsInterpolatedWalkDistance;
-        float bob = entity.bob;
-        matrices.translate(
-                Mth.sin(walk * (float) Math.PI) * bob * 0.5F,
-                -Math.abs(Mth.cos(walk * (float) Math.PI) * bob),
-                0.0F
-        );
-        matrices.rotateDegrees(Axis.ZP, Mth.sin(walk * (float) Math.PI) * bob * 3.0F);
-        matrices.rotateDegrees(Axis.XP, Math.abs(Mth.cos(walk * (float) Math.PI - 0.2F) * bob) * 5.0F);
+    public static Vector3f getCrosshairOrigin(CameraRenderState cameraState) {
+        if (cameraState == null || cameraState != renderedCamera) return null;
+        // Match the line shader's view-space scale and the projection uploaded this frame.
+        // Mid-depth stays near the camera with reverse-Z and avoids near-plane clipping.
+        Matrix4f clipToWorld = new Matrix4f(worldProjection).scale(LINE_VIEW_SHRINK)
+                .mul(cameraState.viewRotationMatrix).invert();
+        Vector3f origin = new Vector3f(0.0F, 0.0F, 0.5F).mulProject(clipToWorld);
+        return origin.isFinite() ? origin : null;
     }
 
     private static void drawLine(VertexConsumer consumer, PoseStack.Pose pose, double x1, double y1, double z1, double x2, double y2, double z2, int argb) {
