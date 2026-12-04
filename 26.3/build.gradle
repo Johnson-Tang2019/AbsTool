@@ -91,6 +91,7 @@ def verifyXaeroParity = tasks.register('verifyXaeroParity') {
                             || entry.name.startsWith('com/abyssredemption/abstool/client/export/')
                             || entry.name.startsWith('com/abyssredemption/abstool/mixin/MobMerge')
                             || entry.name.startsWith('com/abyssredemption/abstool/client/boat/')
+                            || entry.name.startsWith('com/abyssredemption/abstool/boat/')
                             || entry.name.startsWith('com/abyssredemption/abstool/client/replace/')
                             || entry.name.startsWith('com/abyssredemption/abstool/mixin/BoatAssist')
                             || entry.name == 'com/abyssredemption/abstool/mixin/TracerProjectionMixin.class'

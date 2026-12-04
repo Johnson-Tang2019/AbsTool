@@ -1,6 +1,8 @@
 package com.abyssredemption.abstool.fabric;
 
+import com.abyssredemption.abstool.boat.BoatRefillPayload;
 import com.abyssredemption.abstool.client.AbsToolClient;
+import com.abyssredemption.abstool.client.boat.BoatAssist;
 import com.abyssredemption.abstool.client.replace.BlockReplaceCommand;
 import com.abyssredemption.abstool.client.update.ModUpdates;
 import com.abyssredemption.abstool.client.vault.client.VaultFrame;
@@ -10,6 +12,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -24,6 +27,9 @@ public final class AbsToolFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         com.abyssredemption.abstool.client.furnace.FurnaceNetwork.canSend = net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking::canSend;
         AbsToolClient.init(FabricLoader.getInstance().getConfigDir());
+        BoatAssist.installRemote(() -> ClientPlayNetworking.canSend(BoatRefillPayload.Request.TYPE), ClientPlayNetworking::send);
+        ClientPlayNetworking.registerGlobalReceiver(BoatRefillPayload.Result.TYPE, (result, context) ->
+                context.client().execute(() -> BoatAssist.remoteResult(result)));
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> dispatcher.register(BlockReplaceCommand.command()));
         FabricLoader.getInstance().getModContainer("abstool").ifPresent(mod -> {
             var origin = mod.getOrigin();

@@ -7,5 +7,6 @@ public final class AbsToolFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         AbsTool.init();
+        BoatRefillNetworking.register();
     }
 }

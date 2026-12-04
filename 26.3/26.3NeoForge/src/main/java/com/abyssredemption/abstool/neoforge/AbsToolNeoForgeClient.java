@@ -1,7 +1,9 @@
 package com.abyssredemption.abstool.neoforge;
 
 import com.abyssredemption.abstool.AbsTool;
+import com.abyssredemption.abstool.boat.BoatRefillPayload;
 import com.abyssredemption.abstool.client.AbsToolClient;
+import com.abyssredemption.abstool.client.boat.BoatAssist;
 import com.abyssredemption.abstool.client.replace.BlockReplaceCommand;
 import com.abyssredemption.abstool.client.update.ModUpdates;
 import com.abyssredemption.abstool.client.vault.client.VaultFrame;
@@ -19,6 +21,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import com.abyssredemption.abstool.client.serverstats.ServerStatsClient;
@@ -39,6 +43,10 @@ public final class AbsToolNeoForgeClient {
                         .containsKey(com.abyssredemption.abstool.client.furnace.FurnaceNetwork.SERVUX);
         com.abyssredemption.abstool.client.furnace.FurnaceNetwork.canSend = id -> Minecraft.getInstance().getConnection() != null && Minecraft.getInstance().getConnection().hasChannel(id);
         AbsToolClient.init(FMLPaths.CONFIGDIR.get());
+        BoatAssist.installRemote(() -> {
+            var connection = Minecraft.getInstance().getConnection();
+            return connection != null && connection.hasChannel(BoatRefillPayload.Request.TYPE.id());
+        }, ClientPacketDistributor::sendToServer);
         ModUpdates.init(FMLPaths.GAMEDIR.get(), container.getModInfo().getOwningFile().getFile().getFilePath(),
                 "neoforge", container.getModInfo().getVersion().toString());
         com.abyssredemption.abstool.neoforge.compat.xaero.XaeroNeoForgeClient.init();
@@ -57,6 +65,11 @@ public final class AbsToolNeoForgeClient {
                 event.getDispatcher().register(BlockReplaceCommand.command()));
         container.getEventBus().addListener(ServerStatsNetworking::register);
         container.getEventBus().addListener(this::registerKeys);
+        container.getEventBus().addListener(this::registerRefill);
+    }
+
+    private void registerRefill(RegisterClientPayloadHandlersEvent event) {
+        event.register(BoatRefillPayload.Result.TYPE, (result, context) -> BoatAssist.remoteResult(result));
     }
 
     private void registerKeys(RegisterKeyMappingsEvent event) {

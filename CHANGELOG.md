@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-beta.18 — 2026-12-04 — Minecraft 26.3
+
+- Refill obstructed dispensers in batches when beta.18 is installed on both the client and server. Include empty dispensers confirmed by Jade within the server's configured query distance. The server validates the target, protection rules, container lock and inventory before adding one boat.
+- Continue with the next batch as soon as the server confirms the current one. Newly confirmed empty dispensers can be filled immediately. Servers without the refill protocol keep the existing visible-dispenser behavior.
+
 ## 0.5.0-beta.17 — 2026-12-04 — Minecraft 26.3
 
 - Check nearby dispensers concurrently with Jade, reuse known inventory results, and move immediately to the next reachable dispenser after the current one synchronizes.

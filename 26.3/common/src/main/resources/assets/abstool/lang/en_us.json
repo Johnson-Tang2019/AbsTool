@@ -17,7 +17,7 @@
   "text.abstool.boat.break": "Break nearby empty boats",
   "text.abstool.boat.break_hint": "Uses normal attacks on reachable boats and rafts without passengers, including chest variants. Sneak to pause.",
   "text.abstool.boat.refill": "Refill empty dispensers with boats",
-  "text.abstool.boat.refill_hint": "Checks nearby dispensers with Jade when available. Inserts one boat or raft in the background when all nine slots are empty, without opening a screen. Sneak to pause.",
+  "text.abstool.boat.refill_hint": "Inserts one boat or raft in the background when all nine slots are empty. With server support, also refills obstructed and Jade-confirmed empty dispensers. Sneak to pause.",
   "text.abstool.boat.track": "Track empty dispensers",
   "text.abstool.boat.track_hint": "Marks empty dispensers using Jade inventory previews. Requires Jade support on the client and server. Uses the furnace tracker’s range, tracer, and label settings.",
   "text.abstool.boat.empty": "Empty dispenser",

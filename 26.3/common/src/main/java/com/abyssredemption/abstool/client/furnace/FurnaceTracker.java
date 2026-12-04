@@ -275,6 +275,14 @@ public final class FurnaceTracker {
         return entry.dispenserContents;
     }
 
+    public List<BlockPos> confirmedEmptyDispensers(Minecraft client) {
+        if (!ConfigManager.get().trackEmptyDispensers || client.level != level || client.player == null) return List.of();
+        return targets.values().stream().filter(entry -> entry.dispenser() && entry.marked)
+                .map(entry -> entry.pos)
+                .filter(pos -> dispenserContents(client, pos) == JadeDispenser.Contents.EMPTY)
+                .toList();
+    }
+
     public void invalidateDispenser(BlockPos pos) {
         Entry entry = targets.get(pos);
         if (entry == null || !entry.dispenser()) return;

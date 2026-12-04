@@ -1,12 +1,20 @@
 package com.abyssredemption.abstool.client.boat;
 
+import com.abyssredemption.abstool.boat.BoatRefillPayload;
+import com.abyssredemption.abstool.boat.BoatRefillServer;
 import com.abyssredemption.abstool.client.furnace.FurnaceTracker;
 import com.abyssredemption.abstool.client.furnace.JadeBridge;
 import com.abyssredemption.abstool.client.vault.config.ConfigManager;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,18 +28,17 @@ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.BoatItem;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class BoatAssist {
     private static final int DISPENSER_SLOTS = 9;
-    private static final int MAX_SCAN_RADIUS = 6;
+    private static final int MAX_SCAN_RADIUS = BoatRefillPayload.MAX_RADIUS;
     private static final int CHECK_COOLDOWN = 60;
     private static final int MENU_TIMEOUT = 60;
     private static final int JADE_TIMEOUT = 6;
@@ -44,11 +51,16 @@ public final class BoatAssist {
     private static long ticks;
     private static long nextAttack;
     private static long token;
+    private static long remoteRetryAt;
+    private static RemoteBatch remoteBatch;
+    private static BooleanSupplier canSendRemote = () -> false;
+    private static Consumer<BoatRefillPayload.Request> sendRemote = request -> {};
     private static Probe pending;
     private static Probe manualMenu;
 
     private record DispenserQuery(long token, long expiresAt, boolean completed) {}
     private record Candidate(BlockHitResult hit, double distance, boolean empty) {}
+    private record RemoteBatch(long id, long expiresAt, Set<BlockPos> positions) {}
 
     private static final class Probe {
         final BlockPos position;
@@ -68,6 +80,11 @@ public final class BoatAssist {
 
     private BoatAssist() {}
 
+    public static void installRemote(BooleanSupplier available, Consumer<BoatRefillPayload.Request> send) {
+        canSendRemote = available;
+        sendRemote = send;
+    }
+
     public static void tick(Minecraft client) {
         if (level != client.level || player != client.player) {
             level = client.level;
@@ -76,12 +93,17 @@ public final class BoatAssist {
             queries.clear();
             pending = null;
             manualMenu = null;
+            remoteBatch = null;
+            remoteRetryAt = 0;
             ticks = nextAttack = 0;
         }
         ticks++;
         if (manualMenu != null && (player == null || player.containerMenu != manualMenu.menu)) manualMenu = null;
         var config = ConfigManager.get();
-        if (!config.autoRefillBoatDispensers) queries.clear();
+        if (!config.autoRefillBoatDispensers) {
+            queries.clear();
+            remoteBatch = null;
+        }
         if (pending != null) {
             finishProbe(client, config.autoRefillBoatDispensers);
             return;
@@ -89,7 +111,7 @@ public final class BoatAssist {
         if ((!config.autoBreakBoats && !config.autoRefillBoatDispensers) || !canStartAutomatic(client)) {
             return;
         }
-        if (config.autoRefillBoatDispensers && hasBoat() && scanDispenser(client)) return;
+        if (config.autoRefillBoatDispensers && hasBoat() && refill(client)) return;
         if (config.autoBreakBoats && ticks >= nextAttack && player.getAttackStrengthScale(0.5F) >= 0.99F) {
             nextAttack = ticks + 5;
             attackBoat(client);
@@ -123,14 +145,69 @@ public final class BoatAssist {
 
     private static boolean hasBoat() {
         for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
-            if (singleBoat(player.getInventory().getItem(slot))) return true;
+            if (BoatRefillServer.singleBoat(player.getInventory().getItem(slot))) return true;
         }
         return false;
     }
 
-    private static boolean singleBoat(ItemStack stack) {
-        // Quick transfer moves the entire stack. Vanilla boat and raft items stack to one.
-        return stack.getCount() == 1 && stack.getItem() instanceof BoatItem;
+    private static boolean refill(Minecraft client) {
+        if (remoteBatch != null && ticks >= remoteBatch.expiresAt()) {
+            remoteBatch.positions().forEach(checked::remove);
+            remoteBatch = null;
+            remoteRetryAt = ticks + CHECK_COOLDOWN;
+        }
+        if (ticks >= remoteRetryAt && canSendRemote.getAsBoolean()) return refillRemote(client);
+        return scanDispenser(client);
+    }
+
+    private static boolean refillRemote(Minecraft client) {
+        if (remoteBatch != null) return true;
+        checked.values().removeIf(expiresAt -> expiresAt <= ticks);
+        Vec3 eye = player.getEyePosition();
+        var tracker = FurnaceTracker.INSTANCE;
+        var targets = new LinkedHashSet<BlockPos>();
+        tracker.confirmedEmptyDispensers(client).stream()
+                .sorted(Comparator.comparingDouble(pos -> eye.distanceToSqr(Vec3.atCenterOf(pos))))
+                .limit(BoatRefillPayload.MAX_TARGETS).forEach(targets::add);
+        queries.forEach((pos, query) -> {
+            if (targets.size() < BoatRefillPayload.MAX_TARGETS && query.token() < 0 && isDispenser(pos)) targets.add(pos);
+        });
+        double range = Math.min(MAX_SCAN_RADIUS, player.blockInteractionRange());
+        int radius = (int) Math.ceil(range);
+        BlockPos origin = BlockPos.containing(eye);
+        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius))) {
+            if (targets.size() == BoatRefillPayload.MAX_TARGETS) break;
+            if (checked.containsKey(pos) || !isDispenser(pos) || !player.isWithinBlockInteractionRange(pos, 0)
+                    || new AABB(pos).distanceToSqr(eye) > range * range) continue;
+            var contents = tracker.dispenserContents(client, pos);
+            if (contents != JadeDispenser.Contents.OCCUPIED && contents != JadeDispenser.Contents.UNAVAILABLE) {
+                targets.add(pos.immutable());
+            }
+        }
+        if (targets.isEmpty()) return false;
+
+        for (BlockPos pos : targets) {
+            checked.put(pos, ticks + CHECK_COOLDOWN);
+            queries.remove(pos);
+        }
+        long id = ++token;
+        remoteBatch = new RemoteBatch(id, ticks + MENU_TIMEOUT, new HashSet<>(targets));
+        sendRemote.accept(new BoatRefillPayload.Request(id, level.dimension().identifier(), List.copyOf(targets)));
+        return true;
+    }
+
+    public static void remoteResult(BoatRefillPayload.Result result) {
+        var client = Minecraft.getInstance();
+        if (remoteBatch == null || result.id() != remoteBatch.id() || client.level != level || client.player != player) return;
+        var requested = remoteBatch.positions();
+        remoteBatch = null;
+        for (BlockPos pos : result.occupied()) {
+            if (requested.remove(pos)) FurnaceTracker.INSTANCE.observeDispenser(pos, JadeDispenser.Contents.OCCUPIED);
+        }
+        for (BlockPos pos : result.unavailable()) {
+            if (requested.remove(pos)) FurnaceTracker.INSTANCE.observeDispenser(pos, JadeDispenser.Contents.UNAVAILABLE);
+        }
+        requested.forEach(checked::remove);
     }
 
     private static boolean scanDispenser(Minecraft client) {
@@ -143,8 +220,9 @@ public final class BoatAssist {
         int radius = (int) Math.ceil(range);
         var candidates = new ArrayList<Candidate>();
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius))) {
-            if (checked.containsKey(pos) || !isDispenser(pos) || !player.isWithinBlockInteractionRange(pos, 0)) continue;
+            if (!isDispenser(pos) || !player.isWithinBlockInteractionRange(pos, 0)) continue;
             var contents = FurnaceTracker.INSTANCE.dispenserContents(client, pos);
+            if (checked.containsKey(pos) && contents != JadeDispenser.Contents.EMPTY) continue;
             var preview = queries.get(pos);
             boolean fired = preview != null && preview.token() < 0;
             if (!fired && (contents == JadeDispenser.Contents.OCCUPIED || contents == JadeDispenser.Contents.UNAVAILABLE)) {
@@ -193,16 +271,20 @@ public final class BoatAssist {
         } else {
             queries.put(pos, new DispenserQuery(query.token(), query.expiresAt(), true));
         }
-        if (pending == null && canStartAutomatic(client) && hasBoat()) scanDispenser(client);
+        if (pending == null && canStartAutomatic(client) && hasBoat()) refill(client);
     }
 
     public static void dispenserFired(BlockPos pos) {
         var client = Minecraft.getInstance();
         if (client.level != level || client.player != player || player == null || level == null || !isDispenser(pos)) return;
         var config = ConfigManager.get();
-        if (config.trackEmptyDispensers) FurnaceTracker.INSTANCE.invalidateDispenser(pos);
-        if (config.autoRefillBoatDispensers && player.isWithinBlockInteractionRange(pos, 0)) {
+        var tracker = FurnaceTracker.INSTANCE;
+        boolean tracked = tracker.dispenserContents(client, pos) != JadeDispenser.Contents.UNKNOWN;
+        if (config.trackEmptyDispensers) tracker.invalidateDispenser(pos);
+        if (config.autoRefillBoatDispensers && (player.isWithinBlockInteractionRange(pos, 0)
+                || (tracked && canSendRemote.getAsBoolean()))) {
             checked.remove(pos);
+            if (remoteBatch != null) remoteBatch.positions().remove(pos);
             // A real activation can make a cached nonempty preview obsolete.
             // Read the synchronized inventory directly before attempting another refill.
             queries.put(pos.immutable(), new DispenserQuery(-1, ticks, true));
@@ -280,7 +362,7 @@ public final class BoatAssist {
             var client = Minecraft.getInstance();
             boolean enabled = ConfigManager.get().autoRefillBoatDispensers;
             finishProbe(client, enabled);
-            if (chain && enabled && pending == null && canStartAutomatic(client) && hasBoat()) scanDispenser(client);
+            if (chain && enabled && pending == null && canStartAutomatic(client) && hasBoat()) refill(client);
         }
     }
 
@@ -340,7 +422,7 @@ public final class BoatAssist {
     private static void insertOne(Minecraft client, DispenserMenu menu) {
         for (int i = DISPENSER_SLOTS; i < menu.slots.size(); i++) {
             var slot = menu.getSlot(i);
-            if (slot.container == player.getInventory() && slot.mayPickup(player) && singleBoat(slot.getItem())) {
+            if (slot.container == player.getInventory() && slot.mayPickup(player) && BoatRefillServer.singleBoat(slot.getItem())) {
                 client.gameMode.handleContainerInput(menu.containerId, i, 0, ContainerInput.QUICK_MOVE, player);
                 return;
             }
