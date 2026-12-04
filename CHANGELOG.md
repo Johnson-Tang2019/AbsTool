@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-beta.17 — 2026-12-04 — Minecraft 26.3
+
+- Check nearby dispensers concurrently with Jade, reuse known inventory results, and move immediately to the next reachable dispenser after the current one synchronizes.
+- Recheck dispensers after activation so an emptied dispenser can receive another boat without waiting for its cached preview to expire. Refills still verify all nine slots and run without showing a dispenser screen.
+
 ## 0.5.0-beta.16 — 2026-12-04 — Minecraft 26.3
 
 - Add `/abreplace <from> <to> <old_block> <new_block>` on Fabric and NeoForge. Replace matching blocks in loaded chunks using the server's vanilla `/fill` permission. Preserve every source block-state property and reject incompatible target blocks before sending any edits.
