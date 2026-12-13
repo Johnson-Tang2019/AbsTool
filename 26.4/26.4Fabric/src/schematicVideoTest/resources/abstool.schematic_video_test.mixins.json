@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "com.abyssredemption.abstool.verification.mixin",
+  "client": ["ProductionRenderValidationMixin"],
+  "injectors": {"defaultRequire": 1}
+}

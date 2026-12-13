@@ -5,6 +5,7 @@ on:
     tags:
       - "v*"
       - "!v*-mc26.3*"
+      - "!v*-mc26.4*"
   workflow_dispatch:
     inputs:
       tag:

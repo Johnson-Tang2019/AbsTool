@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        maven {
+            url = 'https://maven.fabricmc.net/'
+            content { includeGroupByRegex 'net\\.fabricmc(\\..*)?' }
+        }
+        maven {
+            url = 'https://maven.neoforged.net/releases'
+            content { includeGroupByRegex 'net\\.neoforged(\\..*)?' }
+        }
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'abstool-26.4'
+include 'neoforge', 'fabric'
+project(':neoforge').projectDir = file('26.4NeoForge')
+project(':fabric').projectDir = file('26.4Fabric')

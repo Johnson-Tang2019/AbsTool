@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "abstool_world_test",
+  "version": "1.0.0",
+  "name": "Schematic shader footage verification",
+  "environment": "client",
+  "mixins": ["abstool.schematic_video_test.mixins.json"],
+  "entrypoints": {"fabric-client-gametest": ["com.abyssredemption.abstool.verification.SchematicVideoTest"]},
+  "depends": {"abstool": "*"}
+}
