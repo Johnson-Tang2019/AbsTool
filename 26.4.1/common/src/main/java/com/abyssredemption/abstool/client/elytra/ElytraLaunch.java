@@ -114,6 +114,13 @@ public final class ElytraLaunch {
         if (state != State.WAITING_FOR_SWAP && !ItemStack.isSameItemSameComponents(equipped, player.getItemBySlot(EquipmentSlot.CHEST))) {
             fail("equipment"); return;
         }
+        // Use the same airborne input phase as vanilla, before the short hop starts descending.
+        if (state == State.WAITING_FOR_AIR && !player.onGround() && player.tryToStartFallFlying()) {
+            player.connection.send(new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+            requests++;
+            state = State.WAITING_FOR_GLIDE_CONFIRM;
+            since = ticks;
+        }
         boolean jump = state == State.READY_TO_JUMP;
         if (jump && !player.onGround()) { fail("equipment"); return; }
         Input keys = player.input.keyPresses;
@@ -121,16 +128,13 @@ public final class ElytraLaunch {
         if (jump) { state = State.WAITING_FOR_AIR; since = ticks; }
         if (ticks - since > config.requestTicks + 40) fail("timeout");
     }
-    /** Movement is sent by vanilla first so the server sees the actual off-ground position before the command. */
+    /** End the attempt after local glide prediction or timeout. The server remains authoritative. */
     public static void afterMovement(LocalPlayer p) {
         guard(Minecraft.getInstance());
         if (actor != p || state == State.IDLE || state == State.WAITING_FOR_SWAP || state == State.READY_TO_JUMP) return;
         if (p.isFallFlying()) { reset(); cooldown = 10; return; }
         if (!usable(p.getItemBySlot(EquipmentSlot.CHEST))) { fail("equipment"); return; }
-        if (state == State.WAITING_FOR_AIR && !p.onGround()) {
-            p.connection.send(new ServerboundPlayerCommandPacket(p, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
-            requests++; state = State.WAITING_FOR_GLIDE_CONFIRM; since = ticks;
-        } else if (state == State.WAITING_FOR_AIR && ticks - since > ConfigManager.get().elytraAssist.requestTicks) fail("timeout");
+        if (state == State.WAITING_FOR_AIR && ticks - since > ConfigManager.get().elytraAssist.requestTicks) fail("timeout");
         else if (state == State.WAITING_FOR_GLIDE_CONFIRM && ticks - since > 40) fail("timeout");
     }
     private ElytraLaunch() {}
