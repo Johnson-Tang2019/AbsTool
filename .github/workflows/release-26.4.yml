@@ -3,7 +3,7 @@ name: Release Minecraft 26.4
 on:
   push:
     tags:
-      - "v*-mc26.4*"
+      - "v*-mc26.4"
   workflow_dispatch:
     inputs:
       tag:
